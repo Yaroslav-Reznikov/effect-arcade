@@ -189,6 +189,105 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .ctaNote{display:none;margin-top:10px;font-size:14px;color:var(--t2)}
 .room-pop .mods{margin-top:10px}
 </style>
+
+<style>
+#intro{position:fixed;inset:0;z-index:42;background:#08060e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;overflow:hidden;transition:opacity .6s}
+#intro.gone{opacity:0;pointer-events:none}
+#scene{width:min(100%,1100px,calc((100vh - 170px)*1.7778));height:auto;display:block;shape-rendering:crispEdges;transition:transform 1.1s cubic-bezier(.6,0,.4,1);transform-origin:66% 42%}
+#intro.zoom #scene{transform:scale(4.2)}
+#scene text{font-family:var(--px)}
+#scene .bar{transform-box:fill-box;transform-origin:bottom;transform:scaleY(.05);transition:transform 1s steps(8)}
+#scene.s1 .bar{transform:scaleY(1)}
+#scene .ln{stroke-dasharray:200;stroke-dashoffset:200;transition:stroke-dashoffset 1.6s steps(16)}
+#scene.s1 .ln{stroke-dashoffset:0}
+#scene .dlg,#scene .prog,#scene .done{opacity:0;transition:opacity .3s}
+#scene.s2 .dlg{opacity:1}
+#scene.s3 .dlg{opacity:0}#scene.s3 .prog{opacity:1}
+#scene .pf{transform-box:fill-box;transform-origin:left;transform:scaleX(0);transition:transform 1.4s steps(14)}
+#scene.s3 .pf{transform:scaleX(1)}
+#scene.s4 .prog{opacity:0}#scene.s4 .done{opacity:1}
+#scene .l2{opacity:0}#scene.s4 .l1{opacity:0}#scene.s4 .l2{opacity:1}
+#scene .pk{transition:fill .4s,transform .8s steps(6)}#scene.s4 .pk{fill:#3BE8FF;transform:scaleY(2.4)}
+#scene .yes{cursor:pointer}
+#scene .yes:hover rect{fill:#fff3c4}
+#scene .blk{animation:bl 1s steps(2) infinite}
+#scene .steam{animation:st 2s steps(4) infinite}
+@keyframes st{50%{transform:translateY(-3px);opacity:.3}}
+.icap{max-width:760px;text-align:center;font-size:clamp(15px,2vw,18px);color:var(--t2);min-height:3.2em;margin:0}
+.icap b{color:var(--gold);font-weight:700}
+.irow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#iYes{opacity:0;transition:opacity .4s}
+#scene.s2~.irow #iYes{opacity:1}
+#iSkip{background:none;border:0;color:var(--t3);text-decoration:underline;font-size:14px;min-height:44px}
+</style>
+<div id="intro" role="dialog" aria-label="Вступление">
+<svg id="scene" viewBox="0 0 320 180" aria-label="Собственник бизнеса за компьютером, на экране система EFFECT OS">
+ <defs><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3BE8FF" stop-opacity=".22"/><stop offset="1" stop-color="#3BE8FF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8B84A" stop-opacity=".35"/><stop offset="1" stop-color="#E8B84A" stop-opacity="0"/></linearGradient></defs>
+ <rect width="320" height="180" fill="#151027"/>
+ <g fill="#1b1531"><rect x="0" y="0" width="320" height="6"/><rect x="0" y="30" width="320" height="2"/></g>
+ <rect x="0" y="140" width="320" height="40" fill="#0e0b18"/><rect x="0" y="140" width="320" height="2" fill="#2a2240"/>
+ <!-- доска с планом -->
+ <rect x="14" y="40" width="74" height="54" fill="#0f0c1a" stroke="#3a3350" stroke-width="2"/>
+ <text x="20" y="51" font-size="5" fill="#8f88a3">ПЛАН ПРОДАЖ</text>
+ <rect x="20" y="56" width="14" height="12" fill="#FF4FA3"/><rect x="38" y="58" width="14" height="12" fill="#E8B84A"/><rect x="56" y="55" width="14" height="12" fill="#5a5072"/>
+ <rect x="22" y="74" width="14" height="12" fill="#E8B84A" opacity=".7"/><rect x="42" y="75" width="14" height="12" fill="#FF4FA3" opacity=".7"/>
+ <text x="62" y="84" font-size="9" fill="#FF4FA3">?!</text>
+ <!-- часы -->
+ <rect x="110" y="12" width="40" height="14" fill="#0b0a10" stroke="#3a3350" stroke-width="2"/><text x="115" y="22" font-size="7" fill="#FF4FA3">23:40</text>
+ <!-- лампа -->
+ <polygon points="296,40 270,124 322,124" fill="url(#lamp)"/>
+ <rect x="292" y="34" width="10" height="6" fill="#E8B84A"/><rect x="296" y="40" width="2" height="78" fill="#3a3350"/><rect x="290" y="117" width="14" height="3" fill="#3a3350"/>
+ <!-- свечение монитора -->
+ <ellipse cx="200" cy="85" rx="110" ry="70" fill="url(#glow)"/>
+ <!-- стол -->
+ <rect x="96" y="120" width="214" height="6" fill="#3a2c4a"/><rect x="100" y="126" width="4" height="30" fill="#2a2038"/><rect x="300" y="126" width="4" height="30" fill="#2a2038"/>
+ <!-- кружка -->
+ <rect x="270" y="110" width="9" height="10" fill="#E8B84A"/><rect x="279" y="112" width="3" height="5" fill="#E8B84A"/>
+ <g class="steam" fill="#8f88a3"><rect x="272" y="103" width="2" height="3"/><rect x="275" y="100" width="2" height="3"/></g>
+ <!-- монитор -->
+ <rect x="206" y="112" width="12" height="8" fill="#2a2238"/><rect x="196" y="118" width="32" height="3" fill="#2a2238"/>
+ <rect x="146" y="38" width="132" height="76" fill="#0b0a10" stroke="#3a3350" stroke-width="3"/>
+ <rect x="150" y="42" width="124" height="68" fill="#0c1220"/>
+ <rect x="150" y="42" width="124" height="9" fill="#141a2c"/>
+ <text x="154" y="49" font-size="5.5" fill="#E8B84A">EFFECT OS</text>
+ <rect x="258" y="45" width="3" height="3" fill="#FF4FA3"/><rect x="263" y="45" width="3" height="3" fill="#E8B84A"/><rect x="268" y="45" width="3" height="3" fill="#3BE8FF"/>
+ <!-- графики -->
+ <text x="154" y="59" font-size="3.6" fill="#8f88a3">ЗАЯВКИ / СДЕЛКИ</text>
+ <g fill="#3BE8FF"><rect class="bar" x="155" y="78" width="6" height="22"/><rect class="bar" x="163" y="72" width="6" height="28" style="transition-delay:.1s"/><rect class="bar" x="171" y="82" width="6" height="18" style="transition-delay:.2s"/><rect class="bar" x="179" y="68" width="6" height="32" style="transition-delay:.3s"/></g>
+ <g fill="#FF4FA3"><g class="pk" style="transform-box:fill-box;transform-origin:bottom"><rect class="bar" x="187" y="88" width="6" height="12" style="transition-delay:.4s"/></g><g class="pk" style="transform-box:fill-box;transform-origin:bottom"><rect class="bar" x="195" y="92" width="6" height="8" style="transition-delay:.5s"/></g></g>
+ <rect x="154" y="100" width="50" height="1" fill="#3a3350"/>
+ <text x="210" y="59" font-size="3.6" fill="#8f88a3">КОНВЕРСИЯ</text>
+ <polyline class="ln" points="211,96 222,90 232,93 243,82 254,85 268,70" fill="none" stroke="#E8B84A" stroke-width="2"/>
+ <text class="l1" x="210" y="106" font-size="3.6" fill="#FF4FA3">ПОТЕРИ 32%</text><text class="l2" x="210" y="106" font-size="3.6" fill="#3BE8FF">ПОТЕРИ 7%</text>
+ <!-- диалог -->
+ <g class="dlg">
+  <rect x="166" y="58" width="94" height="44" fill="#120f1b" stroke="#E8B84A" stroke-width="2"/>
+  <text x="171" y="67" font-size="4" fill="#FF4FA3">НАЙДЕНО 3 ТОЧКИ РОСТА</text>
+  <text x="171" y="75" font-size="3.6" fill="#F2EFE8">ИИ-продавец, CRM, контроль</text>
+  <text x="171" y="82" font-size="4" fill="#F2EFE8">Внедрить систему?</text>
+  <g class="yes" id="svgYes" role="button" tabindex="-1"><rect x="196" y="86" width="34" height="11" fill="#E8B84A"/><text x="206" y="94" font-size="5.5" fill="#140f05">ДА</text></g>
+ </g>
+ <g class="prog"><rect x="170" y="64" width="84" height="28" fill="#0c1220" stroke="#3BE8FF" stroke-width="1"/><text x="176" y="74" font-size="4.5" fill="#3BE8FF">ВНЕДРЕНИЕ…</text><rect x="176" y="80" width="72" height="7" fill="#0b0a10" stroke="#3BE8FF" stroke-width="1"/><rect class="pf" x="177" y="81" width="70" height="5" fill="#3BE8FF"/></g>
+ <g class="done"><rect x="166" y="68" width="96" height="18" fill="#0c1220" stroke="#3BE8FF" stroke-width="1"/><text x="172" y="80" font-size="5.6" fill="#3BE8FF" class="blk">СИСТЕМА ЗАПУЩЕНА</text></g>
+ <!-- клавиатура -->
+ <rect x="150" y="116" width="34" height="4" fill="#2a2238"/><rect x="152" y="117" width="30" height="1" fill="#5a5072"/>
+ <!-- кресло -->
+ <rect x="94" y="70" width="8" height="44" fill="#231c33"/><rect x="94" y="110" width="40" height="6" fill="#231c33"/><rect x="112" y="116" width="4" height="20" fill="#1b1529"/><rect x="100" y="136" width="30" height="3" fill="#1b1529"/>
+ <!-- герой -->
+ <rect x="104" y="76" width="20" height="36" fill="#3b2a6a"/>
+ <rect x="104" y="76" width="20" height="4" fill="#4a3780"/>
+ <rect x="110" y="58" width="14" height="16" fill="#e0a878"/>
+ <rect x="108" y="54" width="18" height="6" fill="#2a1a10"/><rect x="108" y="54" width="4" height="14" fill="#2a1a10"/>
+ <rect x="121" y="63" width="2" height="2" fill="#0b0a10"/>
+ <rect x="124" y="66" width="2" height="2" fill="#e0a878"/>
+ <rect x="113" y="74" width="10" height="3" fill="#c48f62"/>
+ <rect x="118" y="92" width="34" height="6" fill="#3b2a6a"/><rect x="150" y="113" width="6" height="4" fill="#e0a878"/><rect x="146" y="96" width="6" height="18" fill="#3b2a6a"/>
+ <rect x="122" y="110" width="30" height="7" fill="#22304a"/><rect x="146" y="117" width="7" height="22" fill="#22304a"/><rect x="146" y="138" width="11" height="4" fill="#0b0a10"/>
+</svg>
+<p class="icap" id="icap"></p>
+<div class="irow"><button class="big" id="iYes">ДА, ВНЕДРИТЬ ▶</button><button id="iSkip">Пропустить вступление</button></div>
+</div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
 
 <script>
@@ -451,10 +550,27 @@ $('btnHero').onclick=()=>{sfx.click();showHeroes()};
 const sndLbl=()=>{$('btnSnd').textContent='Звук: '+(st.sound?'вкл':'выкл');$('btnSnd').setAttribute('aria-pressed',st.sound)};
 $('btnSnd').onclick=()=>{st.sound=!st.sound;try{localStorage.setItem('eff-snd',st.sound?'1':'0')}catch(e){}sndLbl();sfx.click()};sndLbl();
 
+
+/* ===== Вступление ===== */
+function runIntro(){
+ const I=$('intro'),sc=$('scene'),cap=$('icap');let done=false;
+ const lines=['23:40. Собственник снова смотрит в цифры: заявки есть, а сделок мало.','<b>EFFECT OS</b> проанализировала отдел продаж и нашла, где теряются деньги.'];
+ const say=t=>{cap.innerHTML=t};
+ say(lines[0]);
+ setTimeout(()=>sc.classList.add('s1'),reduce?0:400);
+ setTimeout(()=>{say(lines[1]);sc.classList.add('s2');tone(880,.08);tone(1320,.1,'square',.1)},reduce?0:2200);
+ const go=()=>{if(done)return;done=true;sfx.inst();sc.classList.add('s3');say('Внедряем систему…');I.querySelector('.irow').style.visibility='hidden';
+  setTimeout(()=>{sc.classList.add('s4');sfx.lvl()},reduce?0:1500);
+  setTimeout(()=>I.classList.add('zoom'),reduce?0:2300);
+  setTimeout(()=>{I.classList.add('gone');showTitle()},reduce?0:3200);
+  setTimeout(()=>I.remove(),reduce?0:3900)};
+ $('iYes').onclick=go;$('svgYes').onclick=go;
+ $('iSkip').onclick=()=>{done=true;I.remove();showTitle()};
+}
 /* старт */
 drawMap();startSc=calc(0,new Set());paintHud(false);paintPanel();
 if(!reduce)requestAnimationFrame(loop);
-showTitle();
+runIntro();
 }
 </script>
 </body>
