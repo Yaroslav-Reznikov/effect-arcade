@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EFFECT: Коммерческий сектор</title>
+<meta name="claude:search" content="Ретро-аркада о прокачке коммерческого отдела бизнеса. Игрок выбирает бизнес-героя, проходит семь секторов от отдела продаж до аналитики и ядра системы, устанавливает модули и смотрит, как растут шкала здоровья бизнеса и показатели: конверсия, цикл сделки, издержки, маржа. Тёмный неоновый стиль с пиксельными шрифтами, кликабельная карта отделов и поток заявок. Есть режим лаборатории для теста модулей по одному.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Montserrat:wght@400;600;700;800&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0E0E10;--bg2:#15121f;--card:#1a1626;--ln:#2e2840;--gold:#E8B84A;--gold2:#8a6a22;--cy:#3BE8FF;--mg:#FF4FA3;--t1:#F2EFE8;--t2:#C9C3D6;--t3:#8f88a3;--px:"Press Start 2P",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(1200px 600px at 70% -10%,#2a1d48 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#1d2a48 0,transparent 60%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);z-index:50}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.px{font-family:var(--px);letter-spacing:0;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px max(16px,calc(50% - 620px));border-bottom:2px solid var(--ln);background:rgba(14,14,16,.85);position:sticky;top:0;z-index:20;backdrop-filter:blur(6px)}
+.logo{font-weight:800;letter-spacing:6px;color:var(--gold);font-size:20px}
+.top .lv,.top .sc{font-size:12px;color:var(--t2)}
+.top .lv b,.top .sc b{color:var(--gold);font-weight:400}
+.top .sp{flex:1}
+.tbtn{background:var(--card);border:2px solid var(--ln);padding:8px 12px;font-size:13px;font-weight:700;min-height:44px}
+.tbtn:hover{border-color:var(--gold)}
+</style>
+<header class="top">
+  <div class="logo">EFFECT</div>
+  <div class="lv px">СЕКТОР <b id="lvTxt">0/7</b></div>
+  <div class="sc px">ОЧКИ <b id="scTxt">000000</b></div>
+  <div class="sc px">HP <b id="hpMini" style="color:var(--cy)">0</b></div>
+  <div class="sp"></div>
+  <button class="tbtn" id="btnMode">Лаборатория</button>
+  <button class="tbtn" id="btnHero">Сменить героя</button>
+  <button class="tbtn" id="btnSnd" aria-pressed="true">Звук: вкл</button>
+</header>
+
+<style>
+.game{max-width:1240px;margin:0 auto;padding:18px 16px 8px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.frame{background:var(--card);border:3px solid var(--ln);box-shadow:0 0 0 3px var(--bg),0 0 0 5px #231d33;position:relative}
+.mapw{padding:10px}
+.mapw h2{margin:0 0 6px;font-size:12px;color:var(--t3);font-weight:400}
+#map{width:100%;height:auto;display:block}
+#map .room{cursor:pointer}
+#map .room rect.b{fill:#120f1b;stroke:#3a3350;stroke-width:3;transition:stroke .3s,fill .3s}
+#map .room text{font-family:var(--px);font-size:10.5px;fill:var(--t2)}
+#map .room.lock{opacity:.45}
+#map .room.cur rect.b{stroke:var(--gold);animation:pulse 1.2s steps(2) infinite}
+#map .room.done rect.b{stroke:var(--cy);fill:#0f1a24}
+#map .room.done text{fill:var(--t1)}
+#map .room:hover rect.b,#map .room:focus rect.b{stroke:#fff}
+#map .room .pip{fill:#2e2840}
+#map .room .pip.on{fill:var(--cy)}
+#map .core rect.b{fill:#140f22}
+#map .core.on rect.b{stroke:var(--cy);fill:#0c1d2a}
+#map .core.on .ring{animation:spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+#map .belt{stroke:#3a3350;stroke-width:6;fill:none;stroke-dasharray:2 8}
+#map .belt2{stroke:#2a2338;stroke-width:14;fill:none;stroke-linejoin:round}
+#map .link{stroke:var(--cy);stroke-width:2;stroke-dasharray:4 6;opacity:0;transition:opacity .6s}
+#map.cat .link{opacity:.55;animation:dash 1s linear infinite}
+#map .rev.flash rect.b{stroke:var(--gold);fill:#2a2110}
+@keyframes pulse{50%{stroke:#fff3c4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--t3);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+</style>
+<main class="game" id="game">
+  <section class="frame mapw" aria-label="Карта коммерческого сектора">
+    <h2 class="px">КАРТА · КОММЕРЧЕСКИЙ СЕКТОР</h2>
+    <svg id="map" viewBox="0 0 600 420" role="img" aria-label="Карта отделов: нажмите на отдел, чтобы увидеть, на что он влияет"></svg>
+    <div class="legend"><span><i style="background:var(--gold)"></i>заявка дошла до денег</span><span><i style="background:var(--mg)"></i>заявка потеряна</span><span>Нажмите на отдел — покажу, что он даёт</span></div>
+  </section>
+
+<style>
+.hud{padding:14px 16px}
+.hpRow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.hpRow .px{font-size:12px;color:var(--t2)}
+#hpNum{font-family:var(--px);font-size:28px;color:var(--cy)}
+.hpBar{height:26px;border:3px solid #3a3350;background:#0b0a10;margin:8px 0 4px;position:relative;overflow:hidden}
+.hpBar i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--c,#3BE8FF) 0 14px,transparent 14px 17px);transition:width .8s steps(12)}
+.hpBar s{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--t3)}
+.rank{font-size:14px;color:var(--t2)}
+.rank b{color:var(--gold)}
+.cat{margin:12px 0 6px;display:flex;gap:10px;align-items:center}
+.cat .px{font-size:10.5px;color:var(--t2);white-space:nowrap}
+.catBar{flex:1;height:12px;border:2px solid #3a3350;background:#0b0a10;position:relative}
+.catBar i{position:absolute;inset:0 auto 0 0;background:var(--mg);box-shadow:0 0 10px var(--mg);transition:width .8s}
+#catX{font-family:var(--px);font-size:11px;color:var(--mg)}
+.mets{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px}
+.mets li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;position:relative}
+.mets .n{font-size:14px;color:var(--t2)}
+.mets .v{font-family:var(--px);font-size:11px;color:var(--t1);text-align:right;align-self:center}
+.mets .bar{grid-column:1/-1;height:8px;background:#0b0a10;border:1px solid #2e2840;position:relative}
+.mets .bar i{position:absolute;inset:0 auto 0 0;background:var(--gold);transition:width .8s}
+.mets .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--t3)}
+.mets li.up .v{color:var(--cy)}
+.fl{position:absolute;right:0;top:-6px;font-family:var(--px);font-size:11px;color:var(--cy);pointer-events:none;animation:fl 1.6s ease-out forwards;text-shadow:0 0 8px var(--cy)}
+@keyframes fl{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.note{font-size:13px;color:var(--t3);margin:10px 0 0}
+</style>
+  <section class="frame hud" aria-label="Здоровье бизнеса">
+    <div class="hpRow"><span class="px" id="heroName">ГЕРОЙ</span><span id="hpNum">0</span></div>
+    <div class="hpBar" aria-hidden="true"><i id="hpFill"></i><s id="hpStart"></s></div>
+    <div class="hpRow"><span class="px">HP БИЗНЕСА</span><span class="rank">Статус: <b id="rank">—</b></span></div>
+    <div class="cat"><span class="px">КАТАЛИЗАТОР EFFECT</span><div class="catBar"><i id="catFill" style="width:0"></i></div><span id="catX">×1.00</span></div>
+    <ul class="mets" id="mets"></ul>
+    <p class="note">Серая черта — где бизнес был на старте. Игровая модель: цифры условные.</p>
+  </section>
+</main>
+
+<style>
+.panel{max-width:1240px;margin:0 auto;padding:8px 16px 40px}
+.pin{padding:16px}
+.phead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.phead h3{margin:0;font-size:15px;color:var(--gold);font-weight:400}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{width:40px;height:40px;border:2px solid #3a3350;background:#0b0a10;font-family:var(--px);font-size:11px;color:var(--t3)}
+.steps button.done{border-color:var(--cy);color:var(--cy)}
+.steps button.cur{border-color:var(--gold);color:var(--gold)}
+.steps button:disabled{cursor:default;opacity:.6}
+.prob{margin:12px 0 14px;padding:12px 14px;border-left:4px solid var(--mg);background:#1f1426;color:var(--t1);font-size:16px}
+.prob b{color:var(--mg);font-family:var(--px);font-size:10.5px;display:block;margin-bottom:6px;font-weight:400}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.mod{background:#120f1b;border:3px solid #3a3350;padding:14px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s,transform .2s}
+.mod:hover{border-color:#5a5072}
+.mod.on{border-color:var(--cy);background:#0d1822}
+.mod h4{margin:0;font-size:17px;line-height:1.25}
+.mod p{margin:0;font-size:14.5px;color:var(--t2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:2px 8px;border:1px solid #3a3350;color:var(--t2)}
+.chips span.pain{border-color:var(--mg);color:#ffd0e6}
+.mod button{margin-top:auto;min-height:44px;border:3px solid var(--gold);background:var(--gold);color:#140f05;font-family:var(--px);font-size:11px;padding:10px}
+.mod button:hover{filter:brightness(1.1)}
+.mod.on button{background:transparent;color:var(--cy);border-color:var(--cy)}
+.mod.on.lockd button{cursor:default}
+.mod.boom{animation:boom .5s steps(4)}
+@keyframes boom{30%{transform:scale(1.03);box-shadow:0 0 30px var(--cy)}}
+.next{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.big{min-height:48px;padding:12px 20px;border:3px solid var(--gold);background:var(--gold);color:#140f05;font-family:var(--px);font-size:12px}
+.big.alt{background:transparent;color:var(--gold)}
+.big.cy{border-color:var(--cy);background:var(--cy)}
+.lab{font-size:14px;color:var(--t3)}
+</style>
+<section class="panel" aria-live="polite">
+  <div class="frame pin" id="panel"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 16px;background:rgba(8,6,14,.82);backdrop-filter:blur(5px)}
+.ov.on{display:flex}
+.box{max-width:980px;width:100%;margin:auto;background:var(--bg2);border:3px solid var(--gold);box-shadow:0 0 0 4px var(--bg),0 0 40px rgba(232,184,74,.25);padding:clamp(18px,4vw,36px)}
+.box h1{font-family:var(--px);font-size:clamp(20px,4.4vw,38px);line-height:1.25;margin:0 0 14px;color:var(--gold);text-shadow:3px 3px 0 #5a2a6a}
+.box h1 span{color:var(--cy)}
+.box .lead{font-size:18px;color:var(--t1);max-width:62ch;margin:0 0 18px}
+.box h2{font-family:var(--px);font-size:14px;color:var(--gold);margin:0 0 14px;font-weight:400}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:0 0 22px;padding:0;list-style:none}
+.how li{border:2px solid var(--ln);padding:12px;font-size:15px;color:var(--t2)}
+.how li b{display:block;font-family:var(--px);font-size:11px;color:var(--cy);font-weight:400;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.heroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px}
+.hero{text-align:left;background:#120f1b;border:3px solid #3a3350;padding:14px;display:flex;flex-direction:column;gap:8px}
+.hero:hover,.hero:focus-visible{border-color:var(--gold)}
+.hero svg{width:72px;height:72px;image-rendering:pixelated}
+.hero h3{margin:0;font-size:18px}
+.hero p{margin:0;font-size:14.5px;color:var(--t2)}
+.hero .hp{font-family:var(--px);font-size:11px;color:var(--mg)}
+.blink{animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.res{display:grid;gap:8px;margin:0 0 20px}
+.res .r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14.5px}
+.res .t{height:12px;background:#0b0a10;border:1px solid #2e2840;position:relative}
+.res .t i{position:absolute;inset:0 auto 0 0;background:var(--cy)}
+.res .t s{position:absolute;inset:0 auto 0 0;background:#5a5072}
+.res .val{font-family:var(--px);font-size:10.5px;color:var(--t2);white-space:nowrap}
+.res .val b{color:var(--cy);font-weight:400}
+@media(max-width:600px){.res .r{grid-template-columns:minmax(0,1fr) auto}.res .t{grid-column:1/-1;order:3}}
+.hpBig{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:0 0 18px;font-family:var(--px)}
+.hpBig .a{font-size:26px;color:var(--mg)}
+.hpBig .b{font-size:40px;color:var(--cy);text-shadow:0 0 18px var(--cy)}
+.hpBig .ar{font-size:18px;color:var(--t3)}
+.small{font-size:13px;color:var(--t3)}
+.ctaNote{display:none;margin-top:10px;font-size:14px;color:var(--t2)}
+.room-pop .mods{margin-top:10px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script>
+{
+const C={g:'#E8B84A',y:'#8a6a22',c:'#3BE8FF',w:'#F2EFE8',d:'#5a5466',m:'#FF4FA3',k:'#0E0E10'};
+const px=(rows,x=0,y=0,s=1)=>rows.map((r,j)=>[...r].map((ch,i)=>C[ch]?`<rect x="${x+i*s}" y="${y+j*s}" width="${s}" height="${s}" fill="${C[ch]}"/>`:'').join('')).join('');
+
+/* ===== Показатели ===== */
+const M=[
+ {id:'resp',n:'Ответ на заявку',w:300,b:1,lo:1,log:1},
+ {id:'conv',n:'Конверсия в сделку',u:'%',w:2,b:30,d:1},
+ {id:'cycle',n:'Цикл сделки',u:' дн',w:90,b:5,lo:1},
+ {id:'loss',n:'Потерянные заявки',u:'%',w:45,b:2,lo:1},
+ {id:'data',n:'Точность данных',u:'%',w:30,b:99},
+ {id:'anal',n:'Аналитика: цифры видны',u:'%',w:5,b:100},
+ {id:'proc',n:'Ручная рутина менеджера',u:' ч/день',w:6,b:.5,lo:1,d:1},
+ {id:'cost',n:'Издержки на продажи',u:'% выр.',w:25,b:8,lo:1,d:1},
+ {id:'margin',n:'Маржинальность',u:'%',w:12,b:34,d:1}];
+const MN=Object.fromEntries(M.map(m=>[m.id,m]));
+const num=(v,d)=>(d?v.toFixed(1):String(Math.round(v))).replace('.',',');
+const fmt=(m,v)=>m.id==='resp'?(v<60?Math.max(1,Math.round(v))+' мин':num(v/60,1)+' ч'):num(v,m.d)+m.u;
+const val=(m,s)=>m.log?m.w*Math.pow(m.b/m.w,s):m.w+(m.b-m.w)*s;
+
+/* ===== Герои ===== */
+const H=[
+ {id:'cargo',n:'Карго из Китая',t:'Логистика и выкуп товара. Заявки летят в мессенджеры, ставки считают вручную.',
+  art:['............','.gggggggggg.','.gyyyyyyyyg.','.gy.y.y.y.g.','.gy.y.y.y.g.','.gyyyyyyyyg.','.gggggggggg.','............','cccccccccccc','.c.c.c.c.c.c','............','............'],
+  s:{resp:.2,conv:.3,cycle:.4,loss:.18,data:.25,anal:.15,proc:.15,cost:.35,margin:.3},p:['resp','loss','proc'],
+  pr:['Заявки сыпятся в WhatsApp и Telegram, менеджер отвечает через пару часов — клиент уже у другого карго.','Реклама приводит всех подряд: половина спрашивает, сколько стоит привезти одну пару кроссовок.','Ставки и клиенты — в Excel и в голове менеджера. Ушёл менеджер — ушли клиенты.','Собственник узнаёт о провале месяца в последний день месяца.','Звонки никто не слушает: менеджер обещает сроки, которые склад не выполнит.','Непонятно, какое направление и какой канал реально приносят деньги.']},
+ {id:'repair',n:'Ремонт квартир',t:'Отделка под ключ. Долгие сделки, замеры, сметы и клиенты, которые уходят «подумать».',
+  art:['.....gg.....','....gggg....','...gggggg...','..gggggggg..','.gggggggggg.','..wwwwwwww..','..wccwwccw..','..wccwwccw..','..wwwddwww..','..wwwddwww..','..wwwddwww..','............'],
+  s:{resp:.35,conv:.18,cycle:.12,loss:.3,data:.2,anal:.1,proc:.3,cost:.3,margin:.22},p:['cycle','conv','margin'],
+  pr:['Замерщик едет на каждую заявку, половина — «просто узнать цену». Менеджер перезванивает через день.','Заявки дорожают, а до договора доходит одна из десяти.','Сметы, замеры и договоры в разных папках — сделка тянется 2–3 месяца.','Сколько объектов в работе и на каком этапе, знает только прораб.','Менеджеры по-разному объясняют смету, клиент уходит «подумать».','Маржу по объекту считают после сдачи — и часто она оказывается около нуля.']},
+ {id:'dental',n:'Стоматология',t:'Клиника на 6 кресел. Пропущенные звонки, неявки и планы лечения, которые не доходят до оплаты.',
+  art:['............','..wwwwwwww..','.wwwwwwwwww.','.wwwcwwwwww.','.wwwwwwwwww.','..wwwwwwww..','..wwwwwwww..','..www..www..','..ww....ww..','..ww....ww..','...w....w...','............'],
+  s:{resp:.3,conv:.32,cycle:.55,loss:.2,data:.3,anal:.2,proc:.25,cost:.3,margin:.35},p:['loss','resp','conv'],
+  pr:['Звонки в регистратуру после 20:00 и в выходные никто не берёт.','Платят за рекламу имплантации, а пациенты записываются на бесплатную консультацию и пропадают.','После первичного приёма пациент не доходит до плана лечения — никто не напоминает.','Главврач не видит, сколько планов лечения выдано и сколько из них оплачено.','Администраторы обещают перезвонить — и не перезванивают.','Неясно, какой врач и какое направление дают основную выручку.']},
+ {id:'b2b',n:'Оптовые поставки B2B',t:'Дистрибуция для бизнеса. Менеджеры ведут клиентов в телефонах, CRM заполнена на 20%.',
+  art:['..........m.','.........mm.','........dd..','........dd..','.g..g...dd..','.gg.gg..dd..','.gggggggggg.','.gcgcgcgcgg.','.gggggggggg.','.gcgcgcgcgg.','.gggggggggg.','............'],
+  s:{resp:.4,conv:.3,cycle:.18,loss:.32,data:.12,anal:.08,proc:.2,cost:.25,margin:.2},p:['data','anal','margin'],
+  pr:['Менеджеры ведут клиентов в личных телефонах и блокнотах.','Новых клиентов почти нет — живём на старой базе и сарафане.','CRM вроде есть, но правды в ней процентов двадцать: менеджеры не заполняют.','План продаж есть, а факт по нему видно только в конце квартала.','Скидки раздают, чтобы закрыть сделку, — без согласования.','Не знаем, какие клиенты и товары реально приносят маржу.']}];
+const CORE_PR='Все модули стоят, но живут отдельно: данные не связаны, решения принимаются вручную.';
+
+/* ===== Секторы и модули ===== */
+const S=[
+ {n:'Отдел продаж',r:'sales',d:'Здесь заявка становится деньгами. Скорость ответа и единый маршрут клиента решают всё остальное.'},
+ {n:'Маркетинг',r:'mkt',d:'Откуда приходят клиенты и сколько стоит каждый. Цель — меньше мусора, больше целевых заявок.'},
+ {n:'CRM-система',r:'crm',d:'Память бизнеса: каждая сделка, звонок и задача в одном месте, ничего не теряется при уходе менеджера.'},
+ {n:'Точки контроля',r:'ctrl',d:'Собственник и РОП видят план-факт каждый день, а не в конце месяца.'},
+ {n:'Контроль качества',r:'qa',d:'Каждый разговор с клиентом проверяется, ошибки разбираются, менеджеры растут.'},
+ {n:'Аналитика',r:'anal',d:'Какой канал, менеджер и продукт приносят прибыль — в цифрах, а не по ощущениям.'},
+ {n:'EFFECT OS',r:'core',d:'Ядро, которое связывает все отделы в одну систему. Катализатор: усиливает каждый установленный модуль.'}];
+const MOD=[
+ {id:'m1',s:0,n:'Регламент и скрипты продаж',t:'Каждый менеджер ведёт клиента по одному проверенному маршруту — от первого касания до оплаты.',e:{conv:.45,cycle:.25,margin:.15}},
+ {id:'m2',s:0,n:'ИИ-продавец 24/7',t:'Отвечает на заявку за минуту в мессенджерах и по телефону, квалифицирует и записывает на встречу.',e:{resp:1.3,loss:.55,conv:.25,proc:.2}},
+ {id:'m3',s:0,n:'Единая телефония и мессенджеры',t:'Все звонки и переписки в одном окне, с записью. Ни один клиент не теряется между каналами.',e:{loss:.45,data:.3,resp:.35}},
+ {id:'m4',s:1,n:'ИИ-квалификация заявок',t:'Нецелевые обращения отсеиваются до менеджера, горячие — сразу в работу.',e:{cost:.4,proc:.3,conv:.2}},
+ {id:'m5',s:1,n:'Перехват спроса',t:'Находим тех, кто уже ищет услугу у конкурентов, и выходим к ним первыми.',e:{cost:.35,conv:.15,margin:.1}},
+ {id:'m6',s:1,n:'Контент-завод',t:'Регулярные видео и посты прогревают клиента ещё до первого звонка.',e:{cycle:.25,conv:.15,cost:.2}},
+ {id:'m7',s:2,n:'Воронка и этапы сделки',t:'Каждая сделка на своём этапе, видно, где она застряла и кто за неё отвечает.',e:{cycle:.35,data:.5,anal:.3}},
+ {id:'m8',s:2,n:'Автозадачи и напоминания',t:'Система сама ставит касания и не даёт сделке зависнуть.',e:{loss:.4,proc:.45,cycle:.2}},
+ {id:'m9',s:2,n:'Интеграция всех каналов',t:'Заявки с сайта, рекламы, звонков и мессенджеров падают в CRM сами, без ручного ввода.',e:{data:.55,proc:.35,loss:.2}},
+ {id:'m10',s:3,n:'План-факт РОПа каждый день',t:'Руководитель видит выполнение плана по каждому менеджеру и вмешивается вовремя.',e:{anal:.4,conv:.15,margin:.1}},
+ {id:'m11',s:3,n:'Сводка собственнику в Telegram',t:'Каждое утро — ключевые цифры бизнеса одним сообщением.',e:{anal:.5,data:.15}},
+ {id:'m12',s:3,n:'Контроль просрочек',t:'Просроченные задачи и забытые клиенты всплывают сами, до того как клиент уйдёт.',e:{loss:.25,cycle:.2,proc:.15}},
+ {id:'m13',s:4,n:'ИИ-проверка каждого звонка',t:'Все разговоры оцениваются по чек-листу, а не 3% выборочно.',e:{conv:.3,data:.2,cost:.15}},
+ {id:'m14',s:4,n:'Разбор ошибок и обучение',t:'Типовые ошибки превращаются в правки скриптов и тренировки менеджеров.',e:{conv:.25,margin:.2,cycle:.15}},
+ {id:'m15',s:5,n:'Сквозная аналитика',t:'Видно путь от рекламного рубля до оплаты: какие каналы окупаются, а какие сжигают бюджет.',e:{anal:.5,cost:.45,margin:.25}},
+ {id:'m16',s:5,n:'Юнит-экономика сделки',t:'Маржа считается по каждой сделке ещё до её закрытия.',e:{margin:.55,cost:.3,anal:.2}},
+ {id:'m17',s:6,n:'Ядро EFFECT OS',t:'Продавцы, CRM, контроль и аналитика обмениваются данными и работают как одна система.',e:{resp:.15,conv:.15,cycle:.15,loss:.15,data:.2,anal:.25,proc:.35,cost:.15,margin:.15}}];
+const MID=Object.fromEntries(MOD.map(m=>[m.id,m]));
+const FIRST3=MOD.filter(m=>m.s<3).map(m=>m.id);
+
+/* ===== Модель ===== */
+const catOf=inst=>inst.has('m17')?.8:(FIRST3.every(i=>inst.has(i))?.25:0);
+function calc(hi,inst){
+ const h=H[hi],G={};M.forEach(m=>G[m.id]=0);
+ inst.forEach(id=>{const e=MID[id].e;for(const k in e)G[k]+=e[k]*(h.p.includes(k)?1.35:1)});
+ const cat=catOf(inst),sc={};
+ M.forEach(m=>{const s0=h.s[m.id];sc[m.id]=s0+(1-s0)*(1-Math.exp(-G[m.id]*.5*(1+cat)))});
+ return sc;}
+const hpOf=sc=>M.reduce((a,m)=>a+sc[m.id],0)/M.length*100;
+const RANKS=[[0,'Хаос'],[30,'Ручное управление'],[50,'Порядок'],[68,'Система'],[78,'Машина продаж'],[86,'EFFECT']];
+const rankOf=hp=>RANKS.filter(r=>hp>=r[0]).pop()[1];
+
+/* ===== Состояние ===== */
+const st={hero:0,inst:new Set(),sec:0,mode:'game',score:0,sound:true,started:false};
+let prev=null,startSc=null;
+try{st.sound=localStorage.getItem('eff-snd')!=='0'}catch(e){}
+
+/* ===== Звук ===== */
+let ac=null;
+function tone(f,d=.08,type='square',when=0,vol=.05){if(!st.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+when;o.start(t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.stop(t+d+.02)}catch(e){}}
+const sfx={click:()=>tone(660,.05),inst:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.09,'square',i*.07)),lvl:()=>[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,.12,'square',i*.09)),off:()=>tone(220,.12,'triangle'),cat:()=>[880,1175,1568,2093].forEach((f,i)=>tone(f,.18,'sawtooth',i*.1,.035))};
+
+/* ===== Карта ===== */
+const R={mkt:[20,20,'МАРКЕТИНГ',['.....gg.','...gggg.','gggggggg','gggggggg','...gggg.','.g...gg.','.g......','........']],
+ sales:[215,20,'ОТДЕЛ ПРОДАЖ',['..gggg..','.g....g.','g......g','gg....gg','gg....gg','......g.','....gg..','........']],
+ crm:[410,20,'CRM',['gggggggg','g..g...g','gggggggg','g..g...g','gggggggg','g..g...g','gggggggg','........']],
+ anal:[20,155,'АНАЛИТИКА',['......g.','......g.','...g..g.','...g..g.','g..g..g.','g..g..g.','gggggggg','........']],
+ core:[215,155,'EFFECT OS',['...cc...','..cccc..','.cccccc.','cccwwccc','cccwwccc','.cccccc.','..cccc..','...cc...']],
+ ctrl:[410,155,'КОНТРОЛЬ',['........','..gggg..','.g....g.','g..cc..g','g..cc..g','.g....g.','..gggg..','........']],
+ market:[20,290,'РЫНОК',['.w...w..','www.www.','.w...w..','www.www.','w.w.w.w.','........','........','........']],
+ qa:[215,290,'КАЧЕСТВО',['........','.......g','......gg','g....gg.','gg..gg..','.gggg...','..gg....','........']],
+ rev:[410,290,'ВЫРУЧКА',['..gggg..','.gyyyyg.','gyygyyyg','gyygyyyg','gyygyyyg','gyygyyyg','.gyyyyg.','..gggg..']]};
+const RW=170,RH=110,ctr=k=>[R[k][0]+RW/2,R[k][1]+RH/2];
+const PATH=[[105,345],[105,75],[300,75],[495,75],[495,210],[495,345]];
+const map=document.getElementById('map');
+function drawMap(){
+ const belt=PATH.map(p=>p.join(',')).join(' ');
+ let h=`<polyline class="belt2" points="${belt}"/><polyline class="belt" points="${belt}"/>`;
+ ['mkt','sales','crm','anal','ctrl','qa'].forEach(k=>{const[a,b]=ctr(k);h+=`<line class="link" x1="300" y1="210" x2="${a}" y2="${b}"/>`});
+ for(const k in R){const[x,y,lab,art]=R[k];const si=S.findIndex(s=>s.r===k);const n=si<0?0:MOD.filter(m=>m.s===si).length;
+  const pips=Array.from({length:n},(_,i)=>`<rect class="pip" data-i="${i}" x="${x+RW-14-i*12}" y="${y+10}" width="8" height="8"/>`).join('');
+  h+=`<g class="room ${k==='core'?'core':''} ${k==='rev'?'rev':''}" id="r-${k}" ${si>=0?`data-s="${si}" tabindex="0" role="button" aria-label="${S[si].n}"`:''}>
+   <rect class="b" x="${x}" y="${y}" width="${RW}" height="${RH}"/>
+   ${k==='core'?`<rect class="ring" x="${x+57}" y="${y+22}" width="56" height="56" fill="none" stroke="#3BE8FF" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>`:''}
+   ${px(art,x+(k==='core'?65:14),y+(k==='core'?30:14),k==='core'?5:4)}
+   <text x="${k==='core'?x+RW/2:x+12}" y="${y+RH-14}" ${k==='core'?'text-anchor="middle"':''}>${lab}</text>${pips}</g>`}
+ h+='<g id="dots"></g>';
+ map.innerHTML=h;
+ map.querySelectorAll('.room[data-s]').forEach(g=>{const f=()=>{sfx.click();roomPop(+g.dataset.s)};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});}
+
+function paintMap(){
+ S.forEach((s,i)=>{const g=document.getElementById('r-'+s.r);const mods=MOD.filter(m=>m.s===i);const done=mods.every(m=>st.inst.has(m.id));
+  g.classList.toggle('done',done);g.classList.toggle('cur',st.mode==='game'&&i===st.sec&&!done);
+  g.classList.toggle('lock',st.mode==='game'&&i>st.sec);
+  if(s.r==='core')g.classList.toggle('on',catOf(st.inst)>0);
+  g.querySelectorAll('.pip').forEach((p,j)=>p.classList.toggle('on',!!mods[mods.length-1-j]&&st.inst.has(mods[mods.length-1-j].id)))});
+ map.classList.toggle('cat',catOf(st.inst)>0);}
+
+/* поток заявок */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const segs=[];let LEN=0;for(let i=1;i<PATH.length;i++){const[a,b]=PATH[i-1],[c,d]=PATH[i];const l=Math.hypot(c-a,d-b);segs.push({a,b,c,d,l,o:LEN});LEN+=l}
+const at=t=>{const s=segs.find(s=>t<=s.o+s.l)||segs[segs.length-1];const k=(t-s.o)/s.l;return[s.a+(s.c-s.a)*k,s.b+(s.d-s.b)*k]};
+let dots=[],spawn=0,last=0,cur=null;
+const NS='http://www.w3.org/2000/svg';
+function loop(ts){
+ const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(cur&&!document.hidden){
+  const g=document.getElementById('dots');
+  spawn-=dt;
+  if(spawn<=0){spawn=1.1-.75*cur.conv;const el=document.createElementNS(NS,'rect');el.setAttribute('width',8);el.setAttribute('height',8);el.setAttribute('fill','#F2EFE8');g.appendChild(el);
+   const lossP=val(MN.loss,cur.loss)/100*1.4;dots.push({t:0,el,lostAt:Math.random()<lossP?LEN*(.15+Math.random()*.6):null,fall:0})}
+  const sp=60+190*cur.cycle;
+  dots=dots.filter(d=>{
+   if(d.fall){d.fall+=dt;d.y+=60*dt;d.el.setAttribute('y',d.y);d.el.setAttribute('opacity',Math.max(0,1-d.fall/.9));if(d.fall>.9){d.el.remove();return false}return true}
+   d.t+=sp*dt;
+   if(d.lostAt!==null&&d.t>=d.lostAt){d.fall=.001;d.el.setAttribute('fill','#FF4FA3');const[x,y]=at(d.t);d.y=y-4;return true}
+   if(d.t>=LEN){d.el.remove();const r=document.getElementById('r-rev');r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),160);return false}
+   const[x,y]=at(d.t);d.el.setAttribute('x',x-4);d.el.setAttribute('y',y-4);if(d.t>LEN*.55)d.el.setAttribute('fill','#E8B84A');return true});}
+ requestAnimationFrame(loop);}
+
+/* ===== HUD ===== */
+const $=id=>document.getElementById(id);
+$('mets').innerHTML=M.map(m=>`<li id="mt-${m.id}"><span class="n">${m.n}</span><span class="v"></span><span class="bar"><i></i><s></s></span></li>`).join('');
+function paintHud(fx){
+ const sc=calc(st.hero,st.inst),hp=hpOf(sc),h=H[st.hero];cur=sc;
+ const hp0=hpOf(startSc);
+ $('heroName').textContent=h.n.toUpperCase();
+ $('hpNum').textContent=Math.round(hp);$('hpMini').textContent=Math.round(hp);
+ $('hpFill').style.width=hp+'%';$('hpFill').style.setProperty('--c',hp<35?'#FF4FA3':hp<60?'#E8B84A':'#3BE8FF');
+ $('hpStart').style.left=hp0+'%';$('rank').textContent=rankOf(hp);
+ const cat=catOf(st.inst);$('catFill').style.width=(cat/.8*100)+'%';$('catX').textContent='×'+(1+cat).toFixed(2);
+ M.forEach(m=>{const li=$('mt-'+m.id),v=val(m,sc[m.id]);li.querySelector('.v').textContent=fmt(m,v);
+  li.querySelector('.bar i').style.width=(sc[m.id]*100)+'%';li.querySelector('.bar s').style.left=(startSc[m.id]*100)+'%';
+  li.classList.toggle('up',sc[m.id]-startSc[m.id]>.02);
+  if(fx&&prev&&Math.abs(sc[m.id]-prev[m.id])>.004){const dv=v-val(m,prev[m.id]);const f=document.createElement('span');f.className='fl';
+   f.style.color=sc[m.id]>prev[m.id]?'':'#FF4FA3';f.textContent=(dv>0?'+':'−')+fmt(m,Math.abs(dv)).replace(/^1 мин$/,'1 мин');li.appendChild(f);setTimeout(()=>f.remove(),1700)}});
+ if(fx&&prev){const d=hp-hpOf(prev);if(Math.abs(d)>.3){const f=document.createElement('span');f.className='fl';f.style.right='0';f.style.top='-20px';f.style.fontSize='14px';f.textContent=(d>0?'+':'−')+Math.abs(Math.round(d))+' HP';$('hpNum').parentElement.style.position='relative';$('hpNum').parentElement.appendChild(f);setTimeout(()=>f.remove(),1700)}
+  if(st.mode==='game'&&d>0)st.score+=Math.round(d*137);}
+ prev=sc;
+ $('scTxt').textContent=String(st.score).padStart(6,'0');
+ const doneS=S.filter((s,i)=>MOD.filter(m=>m.s===i).every(m=>st.inst.has(m.id))).length;
+ $('lvTxt').textContent=st.mode==='lab'?'ЛАБ':doneS+'/7';
+ paintMap();}
+
+/* ===== Панель ===== */
+const chips=(m)=>Object.keys(m.e).map(k=>{const mm=MN[k];const pain=H[st.hero].p.includes(k);return`<span class="${pain?'pain':''}">${mm.lo?'↓':'↑'} ${mm.n}</span>`}).join('');
+const card=(m,lockd)=>{const on=st.inst.has(m.id);return`<div class="mod ${on?'on':''} ${on&&lockd?'lockd':''}" id="c-${m.id}"><h4>${m.n}</h4><p>${m.t}</p><div class="chips">${chips(m)}</div>
+ <button data-m="${m.id}" ${on&&lockd?'aria-disabled="true"':''}>${on?(lockd?'Установлено ✓':'Выключить'):(st.mode==='lab'?'Включить':'Установить')}</button></div>`};
+const problem=i=>i===6?CORE_PR:H[st.hero].pr[i];
+function stepBtns(){return`<div class="steps" role="group" aria-label="Секторы">${S.map((s,i)=>{const done=MOD.filter(m=>m.s===i).every(m=>st.inst.has(m.id));const can=st.mode==='lab'||i<=st.sec;
+ return`<button data-sec="${i}" class="${done?'done':''} ${i===st.sec?'cur':''}" ${can?'':'disabled'} title="${s.n}" aria-label="Сектор ${i+1}: ${s.n}">${i+1}</button>`}).join('')}</div>`}
+function paintPanel(){
+ const i=st.sec,s=S[i],mods=MOD.filter(m=>m.s===i),done=mods.every(m=>st.inst.has(m.id));
+ let h=`<div class="phead"><h3 class="px">СЕКТОР ${i+1} · ${s.n.toUpperCase()}</h3>${stepBtns()}</div>`;
+ h+=`<div class="prob"><b>ПРОБЛЕМА УРОВНЯ</b>${problem(i)}</div><p class="lab" style="margin:-4px 0 12px">${s.d}${st.mode==='lab'?' Включайте и выключайте модули по одному — смотрите, как меняются цифры справа.':' Установите все модули сектора, чтобы пройти дальше. Розовые метки — боль именно этого бизнеса.'}</p>`;
+ h+=`<div class="mods">${mods.map(m=>card(m,st.mode==='game')).join('')}</div>`;
+ if(st.mode==='game'&&done){h+=`<div class="next">${i<6?`<button class="big" id="goNext">Сектор пройден — дальше ▶</button>`:`<button class="big cy" id="goFinal">Смотреть результат ▶</button>`}<span class="lab">HP: ${Math.round(hpOf(cur))} · статус «${rankOf(hpOf(cur))}»</span></div>`}
+ if(st.mode==='lab')h+=`<div class="next"><button class="big alt" id="labAll">Включить всё</button><button class="big alt" id="labReset">Сбросить</button><span class="lab">Режим лаборатории: очки не начисляются.</span></div>`;
+ $('panel').innerHTML=h;}
+$('panel').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.m){const id=b.dataset.m;
+  if(st.mode==='game'){if(st.inst.has(id))return;install(id)}
+  else{if(st.inst.has(id)){st.inst.delete(id);sfx.off()}else{st.inst.add(id);sfx.inst()}paintHud(true);paintPanel();focusBtn(id)}
+  return}
+ if(b.dataset.sec){sfx.click();st.sec=+b.dataset.sec;paintPanel();paintMap();return}
+ if(b.id==='goNext'){sfx.click();st.sec++;paintPanel();paintMap();$('panel').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return}
+ if(b.id==='goFinal'){showFinal();return}
+ if(b.id==='labAll'){MOD.forEach(m=>st.inst.add(m.id));sfx.lvl();paintHud(true);paintPanel();return}
+ if(b.id==='labReset'){st.inst.clear();sfx.off();paintHud(true);paintPanel();return}});
+const focusBtn=id=>{const b=document.querySelector(`[data-m="${id}"]`);b&&b.focus()};
+function install(id){
+ const before=catOf(st.inst);st.inst.add(id);sfx.inst();paintHud(true);paintPanel();
+ const c=$('c-'+id);c&&c.classList.add('boom');focusBtn(id);
+ const after=catOf(st.inst);
+ if(after>before){setTimeout(()=>{sfx.cat();toast(after>=.8?'Ядро EFFECT OS собрано! Катализатор ×1.80 усилил каждый модуль':'Катализатор EFFECT: продажи, маркетинг и CRM связаны — все эффекты ×1.25')},450)}
+ else{const mods=MOD.filter(m=>m.s===st.sec);if(mods.every(m=>st.inst.has(m.id))){setTimeout(sfx.lvl,350);toast('Сектор «'+S[st.sec].n+'» пройден!')}}}
+
+/* тост */
+const tw=document.createElement('div');tw.setAttribute('role','status');tw.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:45;max-width:min(92vw,620px);pointer-events:none';document.body.appendChild(tw);
+function toast(t){while(tw.children.length>1)tw.firstChild.remove();const d=document.createElement('div');d.textContent=t;d.style.cssText='background:#1a1626;border:3px solid #FF4FA3;box-shadow:0 0 24px rgba(255,79,163,.5);padding:12px 16px;font:400 12px/1.6 "Press Start 2P",monospace;color:#F2EFE8;margin-bottom:8px;text-align:center';tw.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+/* ===== Окна ===== */
+const ov=$('ov'),box=$('box');let lastFocus=null;
+function open(html){lastFocus=document.activeElement;box.innerHTML=html;ov.classList.add('on');document.body.style.overflow='hidden';const f=box.querySelector('button,a');f&&f.focus()}
+function close(){ov.classList.remove('on');document.body.style.overflow='';lastFocus&&lastFocus.focus&&lastFocus.focus()}
+ov.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.started)close()});
+
+function showTitle(){open(`<h1>EFFECT:<br><span>Коммерческий</span> сектор</h1>
+ <p class="lead">Игра о том, как бизнес выходит из ручного управления в систему продаж. Выберите бизнес-героя и прокачайте его коммерческий сектор — от отдела продаж до ядра EFFECT OS.</p>
+ <ul class="how"><li><b>1 · ГЕРОЙ</b>Выберите бизнес со своими болями и стартовым здоровьем.</li><li><b>2 · СЕКТОРЫ</b>Пройдите 7 секторов: продажи, маркетинг, CRM, контроль, качество, аналитика, EFFECT OS.</li><li><b>3 · HP БИЗНЕСА</b>Каждый модуль двигает 9 показателей: конверсию, цикл сделки, издержки, маржу.</li><li><b>4 · КАТАЛИЗАТОР</b>Когда отделы связаны, EFFECT усиливает всё, что уже установлено.</li></ul>
+ <div class="btns"><button class="big" id="tStart">Старт игры <span class="blink">▶</span></button><button class="big alt" id="tLab">Лаборатория: тест модулей</button></div>`);
+ $('tStart').onclick=()=>{sfx.lvl();st.mode='game';showHeroes()};$('tLab').onclick=()=>{sfx.click();st.mode='lab';showHeroes()};}
+
+function showHeroes(){open(`<h2>ВЫБЕРИТЕ ГЕРОЯ · ${st.mode==='lab'?'ЛАБОРАТОРИЯ':'КАМПАНИЯ'}</h2>
+ <div class="heroes">${H.map((h,i)=>{const sc=calc(i,new Set());return`<button class="hero" data-h="${i}"><svg viewBox="0 0 12 12" aria-hidden="true">${px(h.art)}</svg><h3>${h.n}</h3><p>${h.t}</p><span class="hp">HP ${Math.round(hpOf(sc))} · ${rankOf(hpOf(sc))}</span><p class="small">Боли: ${h.p.map(k=>MN[k].n.toLowerCase()).join(', ')}</p></button>`}).join('')}</div>
+ <p class="small" style="margin-top:14px">Герои — собирательные примеры, цифры в игре условные.</p>`);
+ box.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{sfx.inst();startGame(+b.dataset.h)});}
+
+function startGame(hi){
+ st.hero=hi;st.inst=new Set();st.sec=0;st.score=0;st.started=true;startSc=calc(hi,new Set());prev=null;
+ $('btnMode').textContent=st.mode==='lab'?'Кампания':'Лаборатория';
+ paintHud(false);paintPanel();close();
+ toast(st.mode==='lab'?'Лаборатория: включайте модули по одному':'Сектор 1 · Отдел продаж. Поехали!');}
+
+function roomPop(i){
+ const s=S[i],mods=MOD.filter(m=>m.s===i),aff=[...new Set(mods.flatMap(m=>Object.keys(m.e)))];
+ const locked=st.mode==='game'&&i>st.sec;
+ open(`<h2>${s.n.toUpperCase()}</h2><p class="lead">${s.d}</p>
+ <p class="small">Влияет на: ${aff.map(k=>MN[k].n.toLowerCase()).join(', ')}.</p>
+ <div class="mods">${mods.map(m=>`<div class="mod ${st.inst.has(m.id)?'on':''}"><h4>${m.n}</h4><p>${m.t}</p><div class="chips">${chips(m)}</div><p class="small">${st.inst.has(m.id)?'Установлено ✓':locked?'Откроется в секторе '+(i+1):'Не установлено'}</p></div>`).join('')}</div>
+ <div class="btns" style="margin-top:16px">${locked?'':`<button class="big" id="pGo">Перейти в сектор</button>`}<button class="big alt" id="pX">Закрыть</button></div>`);
+ $('pX').onclick=close;const g=$('pGo');g&&(g.onclick=()=>{st.sec=i;paintPanel();paintMap();close();$('panel').scrollIntoView({behavior:reduce?'auto':'smooth'})});}
+
+function showFinal(){
+ sfx.lvl();const sc=cur,h=H[st.hero],a=hpOf(startSc),b=hpOf(sc);
+ open(`<h2>КОММЕРЧЕСКИЙ СЕКТОР ПРОКАЧАН · ${h.n.toUpperCase()}</h2>
+ <div class="hpBig"><span class="a">HP ${Math.round(a)}</span><span class="ar">▶▶</span><span class="b">HP ${Math.round(b)}</span><span class="small" style="font-family:Montserrat">«${rankOf(a)}» → «${rankOf(b)}» · очки ${st.score}</span></div>
+ <div class="res">${M.map(m=>`<div class="r"><span>${m.n}</span><span class="t"><i style="width:${sc[m.id]*100}%"></i><s style="width:${startSc[m.id]*100}%"></s></span><span class="val">${fmt(m,val(m,startSc[m.id]))} → <b>${fmt(m,val(m,sc[m.id]))}</b></span></div>`).join('')}</div>
+ <p class="lead">Это игровая модель. В Вашем бизнесе посчитаем по-настоящему: на разборе в Zoom за 20 минут покажем вживую, как система будет работать в Вашей нише.</p>
+ <div class="btns"><a class="big cy" id="fCta" href="https://t.me/Yar_reznikov" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Записаться на разбор в Telegram</a><button class="big alt" id="fAgain">Другой герой</button><button class="big alt" id="fLab">Лаборатория</button></div>
+ <p class="small" style="margin-top:10px">Telegram: @Yar_reznikov</p>`);
+ $('fAgain').onclick=()=>{st.mode='game';showHeroes()};$('fLab').onclick=()=>{st.mode='lab';showHeroes()};}
+
+$('btnMode').onclick=()=>{sfx.click();st.mode=st.mode==='lab'?'game':'lab';showHeroes()};
+$('btnHero').onclick=()=>{sfx.click();showHeroes()};
+const sndLbl=()=>{$('btnSnd').textContent='Звук: '+(st.sound?'вкл':'выкл');$('btnSnd').setAttribute('aria-pressed',st.sound)};
+$('btnSnd').onclick=()=>{st.sound=!st.sound;try{localStorage.setItem('eff-snd',st.sound?'1':'0')}catch(e){}sndLbl();sfx.click()};sndLbl();
+
+/* старт */
+drawMap();startSc=calc(0,new Set());paintHud(false);paintPanel();
+if(!reduce)requestAnimationFrame(loop);
+showTitle();
+}
+</script>
+</body>
+</html>
